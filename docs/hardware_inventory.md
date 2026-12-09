@@ -6,9 +6,14 @@ Fill this in during Phase 0 (steps 0.4 and 0.5). Attach photos in the shared fol
 
 | Item | Version |
 | --- | --- |
-| Python | |
-| Arduino IDE | |
-| Arduino ESP32 core (Espressif) | |
+| Python | 3.14.3 on the laptop that ran the Phase 5 checks (3.12 recommended) |
+| Arduino IDE | 2.x (check) |
+| Arduino ESP32 core (Espressif) | 3.3.12 |
+| CAN library | autowp `mcp2515` for the Phase 5 sketches (earlier sketches: `mcp_can` 1.5.1) |
+| OLED library | Adafruit GFX + Adafruit SH110X (SH1106, 0x3C) |
+
+Bus: 500 kbit/s, MCP2515 crystal 8 MHz (`MCP_8MHZ`), modules powered from 5 V, SPI at 500 kHz.
+Not fitted yet: MPU-6050 (target), reference MPU-6050 (gateway), isolation relay.
 
 ## Boards
 
@@ -29,8 +34,11 @@ Fill this in during Phase 0 (steps 0.4 and 0.5). Attach photos in the shared fol
 
 | Module | Crystal marking (MHz) | Library setting (MCP_8MHZ / MCP_16MHZ) | Headers soldered? | 120 ohm jumper present? |
 | --- | --- | --- | --- | --- |
-| Gateway side | | | | |
-| Target side | | | | |
+| Gateway side | 8.000 | MCP_8MHZ | yes | check: measure CANH-CANL (60 ohm = both ends fitted) |
+| Target side | 8.000 | MCP_8MHZ | yes | check |
+
+S3 module marking: read it on the metal shield (for example ESP32-S3-WROOM-1-N8R2). The IDE setting
+FlashSize=8M is a choice, not proof of the variant.
 
 ## Item-by-item check against the Bill of Materials
 

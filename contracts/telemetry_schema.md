@@ -59,6 +59,7 @@ Event kinds: `fault_detected`, `severity_change`, `action_taken`, `verify_ok`, `
 {"type":"cmd","cmd":"test_burst","node":1,"ms":2000}
 {"type":"cmd","cmd":"auto_recovery","on":false}
 {"type":"cmd","cmd":"reset_bench"}
+{"type":"cmd","cmd":"fw_deploy","node":1}
 {"type":"cmd","cmd":"replay","on":true}
 ```
 
@@ -79,6 +80,6 @@ Replay lines (replay mode only): `F,<time in microseconds>,<id in hex>,<dlc>,<da
 | 1 | `nodes[].state` is one of BOOT, RUN, CANARY, SAFE, or **MISSING** (the gateway sets MISSING when the heartbeat deadline is exceeded) | A hung node sends nothing, so the gateway cannot read its state |
 | 2 | `nodes[].isolated` is true while the relay has cut the node off; while true, a missing heartbeat is expected and is not a fault | Otherwise isolation could never be verified |
 | 3 | `context.test_burst` stays true for the burst duration **plus 1 s** (the window length) | Burst frames stay inside the 1 s window after the burst ends |
-| 4 | `sensor.trust = clamp(1 - abs(drift_ewma) / fault_limit, 0, 1)` | Defined once, used by simulator, firmware and dashboard |
-| 5 | A `fw_deploy_started` event opens a 2 s boot-settling period in which a missing heartbeat is ignored | A node booting a new image is silent for a moment |
+| 4 | `sensor.trust = clamp(1 - (abs(drift_ewma) - warn_limit) / (fault_limit - warn_limit), 0, 1)` | Defined once, used by simulator, firmware and dashboard. 1 inside the warning band, so gyro noise at rest is not reported as distrust |
+| 5 | A `fw_deploy_started` event opens a 2 s boot-settling period in which a missing heartbeat (and the SVM) is ignored; the hardware gateway uses 3 s (`DEPLOY_GRACE_S`, the bench target boots in ~1.4 s) | A node booting a new image is silent for a moment |
 | 6 | Informational actions (flag sensor, lower trust, increase monitoring) are never verified or escalated | A sensor flag cannot "fix" drift |

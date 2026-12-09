@@ -15,13 +15,24 @@
 
 Check every pin against your own board's pin diagram before wiring.
 
-## Assignments (fill in Phase 4; copy the SPI/I2C numbers printed by board_info)
+## Assignments (confirmed from the team's working sketches, 2026-12-06)
 
-| Function | Gateway (ESP32-S3) | Target (ESP32) |
+These are the pins in `firmware/gateway/gateway.ino` and `firmware/target/target.ino` (named constants at
+the top of each sketch).
+
+| Function | Gateway (ESP32-S3 Dev Module) | Target (ESP32 Dev Module) |
 | --- | --- | --- |
-| SPI SS / MOSI / MISO / SCK | | |
-| MCP2515 INT (via 5 V to 3.3 V divider) | GPIO4 suggested | GPIO4 suggested |
-| I2C SDA / SCL | | |
-| Relay control | | n/a |
-| EN reset line to target | | n/a |
-| LEDs / buzzer driver / button | | |
+| MCP2515 CS / MOSI / MISO / SCK | 10 / 11 / 13 / 12 | 5 / 23 / 19 / 18 |
+| MCP2515 INT (via 5 V to 3.3 V divider) | not wired (`PIN_CAN_INT = -1`, polled every 1 ms) | not used |
+| I2C SDA / SCL | 8 / 9 (SH1106 OLED at 0x3C; reference IMU 0x69 later) | 21 / 22 free (MPU-6050 later, not fitted) |
+| Relay | 21, active HIGH, pulls the target's EN to GND (hard reset), 400 ms pulse | n/a |
+| Isolation relay (cuts the target MCP2515's 5 V) | none yet (`PIN_ISOLATION_RELAY = -1`: software SILENCE) | n/a |
+| LEDs | 16 green (normal), 18 red (HIGH / CRITICAL) | 26 blue (bank A), 27 yellow (bank B) |
+| Buzzer | 17 (passive) | n/a |
+
+Notes
+* Target GPIO5 is a strapping pin; it is the board's default SPI SS and worked on this bench.
+* The relay on GPIO21 has **not yet been confirmed to reset the target** (bench guide step 3b).
+* Isolation for a babbling node needs a hardware cut (relay in series with the target MCP2515's VCC,
+  or in CANH/CANL). Until then the gateway isolates in software (SILENCE), which only works for a
+  node that still obeys commands. Say this in the demo.

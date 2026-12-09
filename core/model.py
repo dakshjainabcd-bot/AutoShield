@@ -21,6 +21,34 @@ import numpy as np
 from core.features import FEATURE_NAMES
 
 MODEL_PATH = Path(__file__).resolve().parent.parent / "ml" / "models" / "model.json"
+# The model trained on REAL bench data (ml/train_hw.py). The simulation keeps MODEL_PATH: a model
+# that learned real ESP32 timing would call the simulator's cleaner timing abnormal, and the reverse.
+HW_MODEL_PATH = MODEL_PATH.parent / "model_hw.json"
+
+
+def firmware_model_path():
+    """The model the firmware headers are made from (tools/export_header.py) and therefore the one
+    every parity test must compare against: the hardware model once it exists, else the simulation one."""
+    return HW_MODEL_PATH if HW_MODEL_PATH.exists() else MODEL_PATH
+
+
+TIMING_TOL_MS = 0.5   # same as AS_TIMING_TOL_MS in firmware/shared/autoshield_supervisor.h
+
+
+def svm_input(features, mean):
+    """Hardware timing tolerance, applied to the SVM input only (reported features are unchanged).
+    Gap means within TIMING_TOL_MS of nominal and gap jitter below nominal + TIMING_TOL_MS count as
+    nominal: a real bench at rest is more regular, or a fraction of a ms less regular, than the
+    simulator the model learned from. mean=None (a detector without a scaler) returns features."""
+    if mean is None:
+        return features
+    x = [float(v) for v in features]
+    for m_i, s_i in ((2, 3), (4, 5)):      # (hb gap mean, hb gap std), (imu gap mean, imu gap std)
+        if abs(x[m_i] - mean[m_i]) < TIMING_TOL_MS:
+            x[m_i] = float(mean[m_i])
+        if x[s_i] < mean[s_i] + TIMING_TOL_MS:
+            x[s_i] = float(mean[s_i])
+    return x
 
 
 class SvmModel:

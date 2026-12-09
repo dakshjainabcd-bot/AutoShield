@@ -59,12 +59,13 @@ def export_model(scaler, svm, nu, gamma, path, version, X_train, train_seeds, st
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(params, fh)
     model = SvmModel.load(path)
-    n = max(200, min(len(X_train), 1000))
-    X = np.asarray(X_train)[:n]
+    # Up to 1000 training windows (all of them if there are fewer: a short bench recording
+    # can have fewer than 200 after striding; the old max(200, ...) then indexed past the end).
+    X = np.asarray(X_train)[:min(len(X_train), 1000)]
     ref = svm.decision_function(scaler.transform(X))
     mine = model.decision_many(X)
     diff = float(np.max(np.abs(ref - mine)))
-    one = float(max(abs(model.decision(X[i]) - ref[i]) for i in range(200)))
+    one = float(max(abs(model.decision(X[i]) - ref[i]) for i in range(min(200, len(X)))))
     if diff > 1e-9 or one > 1e-9:
         raise RuntimeError(f"manual SVM does not match scikit-learn (diff {diff:.3g}, {one:.3g})")
     return diff

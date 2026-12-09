@@ -56,7 +56,7 @@ for k in range(1, 1901):
     n_warn = n_warn + 1 if mag > 10 else 0
     n_fault = n_fault + 1 if mag > 20 else 0
     dstate = "fault" if n_fault >= 5 else "warn" if n_warn >= 5 else "ok"
-    trust = round(max(0.0, min(1.0, 1 - mag / 20)), 2)
+    trust = round(max(0.0, min(1.0, 1 - (mag - 10) / 10)), 2)   # contracts/telemetry_schema.md decision 4
     sev = "NORMAL"
     if between(t, 60.3, 62.2): sev = "HIGH"
     elif between(t, 90.2, 92.8): sev = "MEDIUM"

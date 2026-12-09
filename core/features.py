@@ -16,9 +16,16 @@ FEATURE_NAMES = [
 ]
 
 
+def window_start(t_end, W=1.0):
+    """t_end - W without floating-point error: 32.7 - 1.0 is 31.700000000000003 in floating
+    point, which would wrongly drop a frame stamped exactly 31.7 s. The firmware works in whole
+    microseconds, so the boundary must be exact here too (replay parity, Phase 5)."""
+    return round(t_end - W, 9)
+
+
 def select_window(frames, t_end, W=1.0):
     """Frames with t_end - W <= t < t_end."""
-    lo = t_end - W
+    lo = window_start(t_end, W)
     return [f for f in frames if lo <= f[0] < t_end]
 
 

@@ -16,7 +16,8 @@ from typing import List, Optional
 from core import catalogue as C
 from core import can_codec as codec
 from core.config import load_config
-from core.features import select_window, features_from_window, bus_load_pct
+from core.features import select_window, features_from_window, bus_load_pct, window_start
+from core.model import svm_input
 from core.monitors import HeartbeatMonitor, RateMonitor, DriftMonitor
 from core.policy import PolicyEngine, Flags, Context, Decision, make_event
 
@@ -112,7 +113,8 @@ class Supervisor:
             hb_missed = self.hb.missed(t_end) and t_end >= self._grace_until
             self.drift.update(self._residual(window, t_end))
             if self.detector is not None:
-                score = float(self.detector.anomaly_score(feats))
+                x = svm_input(feats, getattr(self.detector, "mean", None))
+                score = float(self.detector.anomaly_score(x))
                 anomaly_raw = score > self.detector.threshold
                 # Context rules: an isolated node and a node that is still booting a
                 # new image are silent on purpose, so their odd features are not a fault.
@@ -141,7 +143,7 @@ class Supervisor:
 
     def _residual(self, window, t_end):
         """Mean node gyro_z minus mean reference gyro_z over the last 100 ms."""
-        lo = t_end - self.step_s
+        lo = window_start(t_end, self.step_s)      # exact boundary, see core/features.py
         node = [codec.decode_imu(f.data)["gz_cdps"] for f in window
                 if f[1] == C.ID_NODE_IMU and f[0] >= lo and f.data]
         ref = [r[1] for r in self._ref if lo <= r[0] < t_end]

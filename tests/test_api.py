@@ -93,6 +93,18 @@ def test_faulty_firmware_inject_then_conflict_when_hung(client):
         assert client.post("/api/inject", json={"fault": "faulty_fw"}).status_code == 409
 
 
+def test_firmware_deploy_in_simulation_starts_a_canary_that_is_rolled_back(client):
+    with client.websocket_connect("/ws") as ws:
+        wait_for_time(ws, 1500)
+        r = client.post("/api/firmware/deploy", json={"image": "faulty"})
+        assert r.status_code == 200 and r.json() == {"ok": True, "image": "faulty"}
+        collect(ws, lambda m: m["type"] == "event" and m["kind"] == "fw_deploy_started")
+        collect(ws, lambda m: m["type"] == "event" and m["kind"] == "fw_rollback")
+        collect(ws, lambda m: m["type"] == "telemetry" and m["nodes"][0]["bank"] == "A"
+                and m["nodes"][0]["fw"] == "1.0.0" and m["severity"] == "NORMAL")
+    assert client.post("/api/firmware/deploy", json={"image": "good"}).status_code == 409
+
+
 def test_runs_start_stop_and_csv_export(client):
     with client.websocket_connect("/ws") as ws:
         wait_for_time(ws, 1500)

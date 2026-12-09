@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from core import catalogue as C
+from core.config import load_config
 from sim.runner import run_closed_loop
 from sim.scenarios import DEFAULT_SCENARIO, DEFAULT_DURATION, ground_truth
 
@@ -50,7 +51,8 @@ def test_hang_detected_within_deadline_plus_one_window_then_soft_then_hard_reset
     soft = ev(full, "action_taken", 90, 95, "soft_reset")
     hard = ev(full, "action_taken", 90, 95, "hard_reset")
     assert soft and hard
-    assert (hard[0]["t_ms"] - soft[0]["t_ms"]) / 1000 == pytest.approx(1.0, abs=0.11)
+    hard_after = load_config()["policy"]["hard_reset_after_s"]
+    assert (hard[0]["t_ms"] - soft[0]["t_ms"]) / 1000 == pytest.approx(hard_after, abs=0.11)
     assert ev(full, "verify_ok", 90, 98, "restart")
 
 

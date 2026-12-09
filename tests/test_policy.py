@@ -4,6 +4,11 @@ from core.config import load_config
 from core.policy import Flags, Context, PolicyEngine, classify
 
 CFG = load_config()
+
+
+def steps(seconds):
+    """Number of 100 ms policy steps in a config duration."""
+    return int(round(seconds / CFG["step_s"]))
 STEP = 0.1
 
 
@@ -73,7 +78,7 @@ def test_flood_isolate_verify_hold_restore():
     assert e.state == "ISOLATED_HOLD"
     t, d4 = drive(e, t, 101, Flags(), Context(isolated=True))
     assert actions(d4) == ["RESTORE"] and "node_restored" in kinds(all_events(d4))
-    t, _ = drive(e, t, 21, Flags(), Context())
+    t, _ = drive(e, t, steps(CFG["policy"]["cooldown_s"]) + 1, Flags(), Context())
     assert e.state == "MONITORING"
 
 
@@ -81,10 +86,10 @@ def test_hang_restart_ladder_soft_then_hard_then_verify():
     e = PolicyEngine(CFG)
     t, d = drive(e, 0, 1, Flags(hb_missed=True), Context())
     assert actions(d)[0] == "SOFT_RESET"
-    t, d = drive(e, t, 9, Flags(hb_missed=True), Context())
+    t, d = drive(e, t, steps(CFG["policy"]["hard_reset_after_s"]) - 1, Flags(hb_missed=True), Context())
     assert actions(d) == []                                               # still waiting
     t, d = drive(e, t, 1, Flags(hb_missed=True), Context())
-    assert actions(d) == ["HARD_RESET"]                                   # 1 s later, no heartbeat
+    assert actions(d) == ["HARD_RESET"]                                   # hard_reset_after_s later
     t, d = drive(e, t, 10, Flags(), Context())
     assert "verify_ok" in kinds(all_events(d))
 
@@ -102,7 +107,7 @@ def test_escalation_restart_to_isolate_to_safe_mode_to_latched():
     e = PolicyEngine(CFG)
     t, d = drive(e, 0, 1, Flags(hb_missed=True), Context())
     assert d[0].severity == "MEDIUM"
-    t, d = drive(e, t, 55, Flags(hb_missed=True), Context())              # > 5 s, never healthy
+    t, d = drive(e, t, steps(CFG["policy"]["verify_s"]["RESTART"]) + 5, Flags(hb_missed=True), Context())  # never healthy
     ev = all_events(d)
     assert "verify_failed" in kinds(ev) and "escalate" in kinds(ev)
     assert "ISOLATE" in actions(d)

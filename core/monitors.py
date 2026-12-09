@@ -106,5 +106,6 @@ class DriftMonitor:
         return self.state
 
     def trust(self):
-        """clamp(1 - |ewma| / fault limit, 0, 1). Defined in roadmap step 8.4."""
-        return max(0.0, min(1.0, 1.0 - abs(self.ewma) / self.fault))
+        """clamp(1 - (|ewma| - warn) / (fault - warn), 0, 1) (contracts/telemetry_schema.md, decision 4).
+        1 inside the warning band (sensor noise at rest is not distrust), 0 at the fault limit."""
+        return max(0.0, min(1.0, 1.0 - (abs(self.ewma) - self.warn) / (self.fault - self.warn)))
